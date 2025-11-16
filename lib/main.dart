@@ -80,6 +80,73 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
+class _OptionTile extends StatelessWidget {
+  final int index;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  const _OptionTile({
+    required this.index,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  String get _letter => String.fromCharCode(65 + index); // A, B, C, D
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.black12),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.black26),
+                ),
+                child: Text(
+                  _letter,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 22,
+                color: selected ? Colors.green : Colors.black26,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -436,9 +503,11 @@ class _MathQuizPageState extends State<MathQuizPage> {
   final int _totalQuestions = 10;
   String? _feedback; // Correct! / Try again message
   List<int> _choices = const [];
+  int? _selectedIndex;
   bool _isTransition = false;
   int _countdown = 0;
   Timer? _countdownTimer;
+  Timer? _questionTimer;
 
   @override
   void initState() {
@@ -520,6 +589,7 @@ class _MathQuizPageState extends State<MathQuizPage> {
     if (_questionIndex >= _totalQuestions) return;
     final correct = _correctAnswer();
     final isCorrect = selected == correct;
+    _questionTimer?.cancel();
     setState(() {
       if (isCorrect) {
         _score++;
@@ -528,6 +598,7 @@ class _MathQuizPageState extends State<MathQuizPage> {
         _feedback = 'Wrong. Answer: $correct';
       }
       _questionIndex++;
+      _selectedIndex = _choices.indexOf(selected);
     });
     if (_questionIndex < _totalQuestions) {
       _startCountdownToNext();
@@ -633,57 +704,48 @@ class _MathQuizPageState extends State<MathQuizPage> {
                     ),
                     const SizedBox(height: 20),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                      child: Column(
-                        children: [
-                          for (int i = 0; i < _choices.length; i++)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors
-                                      .primaries[i % Colors.primaries.length]
-                                      .shade300,
-                                  foregroundColor: Colors.black,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 18,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                ),
-                                onPressed: _isTransition
-                                    ? null
-                                    : () => _selectAnswer(_choices[i]),
-                                child: Text(
-                                  _choices[i].toString(),
-                                  style: const TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: _isTransition ? null : _showHint,
-                              icon: const Icon(
-                                Icons.lightbulb,
-                                color: Colors.orange,
-                              ),
-                              label: const Text(
-                                'Hint',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.orange,
-                                ),
-                              ),
-                            ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                MediaQuery.of(context).size.width * 0.9 > 520
+                                ? 520
+                                : MediaQuery.of(context).size.width * 0.9,
                           ),
-                        ],
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < _choices.length; i++)
+                                _OptionTile(
+                                  index: i,
+                                  label: _choices[i].toString(),
+                                  selected: _selectedIndex == i,
+                                  onTap: _isTransition
+                                      ? null
+                                      : () => _selectAnswer(_choices[i]),
+                                ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: _isTransition ? null : _showHint,
+                                  icon: const Icon(
+                                    Icons.lightbulb,
+                                    color: Colors.orange,
+                                  ),
+                                  label: const Text(
+                                    'Hint',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.orange,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
